@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Opening status page</title>
+  <style>
+    body { margin: 0; padding: 32px 20px; font-family: system-ui, sans-serif; background: #f3eee2; color: #171717; }
+    main { max-width: 420px; margin: 0 auto; }
+    h1 { font-size: 28px; line-height: 1.1; margin: 0 0 10px; }
+    p { font-size: 17px; line-height: 1.4; margin: 0 0 12px; }
+    small { font-size: 13px; color: #5b554a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Opening status page</h1>
+    <p id="message">Looking up the current hub address…</p>
+    <small>This page shows no status or money data. It only forwards to the private page.</small>
+  </main>
+  <script>
+    (async function () {
+      var message = document.getElementById("message");
+      var rawHash = location.hash.replace(/^#/, "");
+      var token = rawHash.indexOf("k=") === 0 ? rawHash.slice(2) : rawHash;
+      try { token = decodeURIComponent(token); } catch (error) { token = ""; }
+      if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) {
+        message.textContent = "Open the private status link from the hub operator. No status data is shown here.";
+        return;
+      }
+      function cleanBase(text) {
+        var first = String(text || "").trim().split(/\s+/)[0] || "";
+        if (/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(first)) {
+          return first.replace(/\/+$/, "");
+        }
+        return "";
+      }
+      async function readAddress(url) {
+        try {
+          var response = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+          if (!response.ok) return "";
+          return cleanBase(await response.text());
+        } catch (error) {
+          return "";
+        }
+      }
+      var base = await readAddress("https://raw.githubusercontent.com/beli7393/mintpanel-hub-address/main/hub-url.txt");
+      if (!base) base = await readAddress("hub-url.txt");
+      if (!base) {
+        message.textContent = "Could not read the current hub address. Try again in a minute.";
+        return;
+      }
+      message.textContent = "Opening the current status page…";
+      location.replace(base + "/status/" + token);
+    })();
+  </script>
+</body>
+</html>
