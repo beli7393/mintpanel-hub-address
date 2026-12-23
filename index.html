@@ -52,8 +52,24 @@
         message.textContent = "Could not read the current hub address. Try again in a minute.";
         return;
       }
+      var key = "";
+      try {
+        var response = await fetch(base + "/status/resolve/" + encodeURIComponent(token), { cache: "no-store" });
+        if (response.ok) {
+          var data = await response.json();
+          if (data && /^[A-Za-z0-9_-]{32,128}$/.test(String(data.token || ""))) {
+            key = String(data.token);
+          }
+        }
+      } catch (error) {
+        key = "";
+      }
+      if (!key) {
+        message.textContent = "Could not read the current status key. Try again in a minute.";
+        return;
+      }
       message.textContent = "Opening the current status page…";
-      location.replace(base + "/status/" + token);
+      location.replace(base + "/status/" + key);
     })();
   </script>
 </body>
